@@ -1,0 +1,28 @@
+
+.painel {
+  max-width: 900px;
+  margin: 50px auto;
+  padding: 30px;
+  font-family: Arial, sans-serif;
+}
+
+h1 {
+  color: #6541a5;
+}
+
+.conteudo {
+  margin-top: 30px;
+  padding: 25px;
+  background: #f1eff8;
+  border-radius: 12px;
+}
+
+button {
+  margin-top: 25px;
+  padding: 12px 25px;
+  background: #6541a5;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}
