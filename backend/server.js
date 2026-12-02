@@ -135,6 +135,44 @@ app.post('/auth/login', (req, res) => {
 // ---------------------------------------------------------
 
 // 1. READ: Listar todos os estudantes (com alias 'nome' para casar com o Angular)
+
+// ---------------------------------------------------------
+// MIDDLEWARE: AUTENTICAÇÃO JWT
+// ---------------------------------------------------------
+
+function autenticarToken(req, res, next) {
+
+  // Receber o token enviado pelo Angular
+  const authHeader = req.headers.authorization;
+
+  const token = authHeader && authHeader.split(' ')[1];
+
+  // Verificar se o token foi enviado
+  if (!token) {
+    return res.status(401).json({
+      erro: 'Acesso negado. Faça login primeiro.'
+    });
+  }
+
+  try {
+    // Validar o token
+    const usuario = jwt.verify(
+      token,
+      process.env.JWT_SECRET
+    );
+
+    // Guardar os dados do usuário na requisição
+    req.usuario = usuario;
+
+    next();
+
+  } catch (erro) {
+    return res.status(403).json({
+      erro: 'Token inválido ou expirado.'
+    });
+  }
+}
+
 app.get('/estudantes', (req, res) => {
   const sql = `
     SELECT 
