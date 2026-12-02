@@ -21,8 +21,9 @@ app.get('/', (req, res) => {
 // ---------------------------------------------------------
 // UC-002: AUTENTICAÇÃO DE USUÁRIO
 // ---------------------------------------------------------
-
 app.post('/auth/login', (req, res) => {
+  console.log('REQUISIÇÃO DE LOGIN RECEBIDA!');
+
   const { email, senha } = req.body;
 
   // Verificar campos obrigatórios
@@ -33,7 +34,7 @@ app.post('/auth/login', (req, res) => {
   }
 
   const emailFormatado = email.trim().toLowerCase();
-
+  
   // Buscar usuário pelo e-mail
   const sql = `
     SELECT
