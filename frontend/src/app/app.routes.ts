@@ -3,7 +3,8 @@ import { CadastroComponent } from './cadastro/cadastro';
 import { AdminComponent } from './admin/admin';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'cadastro', pathMatch: 'full' },
+  { path: '', redirectTo: 'login', pathMatch: 'full' },
+  { path: 'login', component: LoginComponent },
   { path: 'cadastro', component: CadastroComponent },
   { path: 'admin', component: AdminComponent }
 ];
