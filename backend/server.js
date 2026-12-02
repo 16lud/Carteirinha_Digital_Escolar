@@ -85,6 +85,10 @@ app.post('/auth/login', (req, res) => {
         senha,
         usuario.senha_hash
       );
+      console.log('E-mail encontrado:', usuario.email);
+      console.log('Hash existe:', !!usuario.senha_hash);
+      console.log('Senha corresponde:', senhaCorreta);
+
 
       if (!senhaCorreta) {
         return res.status(401).json({
