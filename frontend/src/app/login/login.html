@@ -1,1 +1,41 @@
-<p>login works!</p>
+
+<div class="login-container">
+  <div class="login-card">
+
+    <h1>Carteirinha Escolar Digital</h1>
+    <p>Acesse sua conta para continuar</p>
+
+    <form (ngSubmit)="entrar()">
+
+      <label for="email">E-mail</label>
+      <input
+        id="email"
+        type="email"
+        name="email"
+        [(ngModel)]="email"
+        placeholder="Digite seu e-mail"
+        required
+      >
+
+      <label for="senha">Senha</label>
+      <input
+        id="senha"
+        type="password"
+        name="senha"
+        [(ngModel)]="senha"
+        placeholder="Digite sua senha"
+        required
+      >
+
+      <p class="erro" *ngIf="erro">{{ erro }}</p>
+
+      <button type="submit" [disabled]="carregando">
+        {{ carregando ? 'Entrando...' : 'Entrar' }}
+      </button>
+
+    </form>
+
+    <p class="rodape">Sistema de Transporte Escolar</p>
+
+  </div>
+</div>
