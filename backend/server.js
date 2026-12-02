@@ -34,7 +34,7 @@ app.post('/auth/login', (req, res) => {
   }
 
   const emailFormatado = email.trim().toLowerCase();
-  
+
   // Buscar usuário pelo e-mail
   const sql = `
     SELECT
@@ -377,7 +377,31 @@ app.delete('/estudantes/:id', (req, res) => {
   });
 });
 const PORT = 3000;
+
 app.listen(PORT, () => {
   console.log('BACKEND CORRETO - VERSÃO DE TESTE');
   console.log(`Servidor rodando em http://localhost:${PORT}`);
+
+  // Listar todos os usuários cadastrados
+  const sql = `
+    SELECT
+      id,
+      nome,
+      email,
+      tipo_perfil,
+      status
+    FROM usuario
+    ORDER BY id DESC
+  `;
+
+  db.query(sql, (err, resultados) => {
+    if (err) {
+      console.error('Erro ao listar usuários:', err);
+      return;
+    }
+
+    console.log('\n===== USUÁRIOS CADASTRADOS =====');
+    console.table(resultados);
+    console.log('===== FIM DA LISTA =====\n');
+  });
 });
