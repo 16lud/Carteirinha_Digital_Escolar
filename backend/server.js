@@ -130,6 +130,7 @@ app.post('/auth/login', (req, res) => {
     }
   });
 });
+
 // ---------------------------------------------------------
 // ROTAS DA API PARA O CRUD DE ESTUDANTE
 // ---------------------------------------------------------
@@ -428,6 +429,48 @@ app.post('/estudantes', (req, res) => {
                       });
                     });
                   }
+
+// Criar o código único da carteirinha
+const codigoQr = require('crypto').randomUUID();
+
+const sqlCarteirinha = `
+  INSERT INTO carteirinha
+  (estudante_id, data_emissao, validade, status, codigo_qr)
+  VALUES (?, CURDATE(), NULL, 'ativa', ?)
+`;
+
+db.query(
+  sqlCarteirinha,
+  [resultadoEstudante.insertId, codigoQr],
+  (errCarteirinha) => {
+    if (errCarteirinha) {
+      return db.rollback(() => {
+        console.error('Erro ao criar carteirinha:', errCarteirinha);
+        res.status(500).json({
+          erro: 'Erro ao gerar carteirinha.'
+        });
+      });
+    }
+
+    // Só confirmar o cadastro depois de criar a carteirinha
+    db.commit((errCommit) => {
+      if (errCommit) {
+        return db.rollback(() => {
+          console.error('Erro ao finalizar cadastro:', errCommit);
+          res.status(500).json({
+            erro: 'Erro ao finalizar cadastro.'
+          });
+        });
+      }
+
+      res.status(201).json({
+        mensagem: 'Cadastro e carteirinha realizados com sucesso!',
+        id: resultadoEstudante.insertId
+      });
+    });
+  }
+);
+
 
                   db.commit((errCommit) => {
                     if (errCommit) {
