@@ -173,6 +173,114 @@ function autenticarToken(req, res, next) {
   }
 }
 
+// ---------------------------------------------------------
+// UC-003: CONSULTAR CARTEIRINHA DIGITAL DO ESTUDANTE
+// ---------------------------------------------------------
+
+app.get('/minha-carteirinha', autenticarToken, (req, res) => {
+  if (req.usuario.perfil !== 'estudante') {
+    return res.status(403).json({
+      erro: 'Apenas estudantes podem consultar esta carteirinha.'
+    });
+  }
+
+  const sql = `
+    SELECT
+      u.nome,
+      u.email,
+      e.matricula,
+      e.turma,
+      e.turno,
+      es.nome AS escola
+    FROM estudante e
+    INNER JOIN usuario u ON e.usuario_id = u.id
+    INNER JOIN escola es ON e.escola_id = es.id
+    WHERE u.id = ?
+  `;
+
+  db.query(sql, [req.usuario.id], (err, resultados) => {
+    if (err) {
+      console.error('Erro ao consultar carteirinha:', err);
+      return res.status(500).json({
+        erro: 'Erro ao consultar carteirinha.'
+      });
+    }
+
+    if (resultados.length === 0) {
+      return res.status(404).json({
+        erro: 'Carteirinha não encontrada.'
+      });
+    }
+
+    const estudante = resultados[0];
+
+    res.json({
+      ...estudante,
+      codigoQr: `MATRICULA:${estudante.matricula}`
+    });
+  });
+});
+
+
+// ---------------------------------------------------------
+// UC-005: VALIDAR CARTEIRINHA PELO MOTORISTA
+// ---------------------------------------------------------
+
+app.post('/validar-carteirinha', autenticarToken, (req, res) => {
+  if (req.usuario.perfil !== 'motorista') {
+    return res.status(403).json({
+      erro: 'Apenas motoristas podem validar carteirinhas.'
+    });
+  }
+
+  const codigoRecebido = String(req.body.codigo || '').trim();
+
+  if (!codigoRecebido) {
+    return res.status(400).json({
+      erro: 'Informe o código da carteirinha.'
+    });
+  }
+
+  const matricula = codigoRecebido.replace(/^MATRICULA:/, '');
+
+  const sql = `
+    SELECT
+      u.nome,
+      e.matricula,
+      e.turma,
+      e.turno,
+      es.nome AS escola
+    FROM estudante e
+    INNER JOIN usuario u ON e.usuario_id = u.id
+    INNER JOIN escola es ON e.escola_id = es.id
+    WHERE e.matricula = ?
+      AND u.status = 'ativo'
+  `;
+
+  db.query(sql, [matricula], (err, resultados) => {
+    if (err) {
+      console.error('Erro ao validar carteirinha:', err);
+      return res.status(500).json({
+        erro: 'Erro ao validar carteirinha.'
+      });
+    }
+
+    if (resultados.length === 0) {
+      return res.status(404).json({
+        valido: false,
+        mensagem: 'Carteirinha inválida ou estudante inativo.'
+      });
+    }
+
+    res.json({
+      valido: true,
+      mensagem: 'Carteirinha válida!',
+      estudante: resultados[0]
+    });
+  });
+});
+
+
 app.get('/estudantes', (req, res) => {
   const sql = `
     SELECT 
