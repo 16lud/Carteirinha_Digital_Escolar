@@ -1,20 +1,20 @@
-
-import { HttpInterceptorFn } from '@angular/common/http';
+﻿import { HttpInterceptorFn } from '@angular/common/http';
+import { inject, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const platformId = inject(PLATFORM_ID);
 
-  // Recuperar o token salvo após o login
-  const token = localStorage.getItem('token');
+  if (isPlatformBrowser(platformId)) {
+    const token = localStorage.getItem('token');
 
-  // Se existir token, enviar no cabeçalho da requisição
-  if (token) {
-    const requisicao = req.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`
-      }
-    });
-
-    return next(requisicao);
+    if (token) {
+      req = req.clone({
+        setHeaders: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+    }
   }
 
   return next(req);
