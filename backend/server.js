@@ -13,6 +13,38 @@ if (!process.env.JWT_SECRET) {
 app.use(cors());
 app.use(express.json());
 
+
+// Middleware para verificar o token JWT
+function autenticarToken(req, res, next) {
+  const autorizacao = req.headers.authorization;
+
+  if (!autorizacao) {
+    return res.status(401).json({
+      erro: 'Token não informado.'
+    });
+  }
+
+  const partes = autorizacao.split(' ');
+  const token = partes[1];
+
+  if (partes[0] !== 'Bearer' || !token) {
+    return res.status(401).json({
+      erro: 'Formato de token inválido.'
+    });
+  }
+
+  jwt.verify(token, process.env.JWT_SECRET, (erro, dados) => {
+    if (erro) {
+      return res.status(401).json({
+        erro: 'Token inválido ou expirado.'
+      });
+    }
+
+    req.usuario = dados;
+    next();
+  });
+}
+
 // Rota inicial da API
 app.get('/', (req, res) => {
   res.json({ mensagem: 'API do Sistema de Carteirinha funcionando com sucesso!' });
@@ -130,6 +162,57 @@ app.post('/auth/login', (req, res) => {
     }
   });
 });
+
+// ---------------------------------------------------------
+// UC-003: EXIBIR CARTEIRINHA DIGITAL
+// ---------------------------------------------------------
+
+app.get('/minha-carteirinha', autenticarToken, (req, res) => {
+
+  if (req.usuario.perfil !== 'estudante') {
+    return res.status(403).json({
+      erro: 'Acesso permitido somente para estudantes.'
+    });
+  }
+
+  const sql = `
+    SELECT
+      u.nome,
+      e.matricula,
+      e.turma,
+      e.turno,
+      es.nome AS escola,
+      c.codigo_qr,
+      c.data_emissao,
+      c.validade,
+      c.status AS status_carteirinha
+    FROM estudante e
+    INNER JOIN usuario u ON e.usuario_id = u.id
+    INNER JOIN escola es ON e.escola_id = es.id
+    INNER JOIN carteirinha c ON c.estudante_id = e.id
+    WHERE u.id = ?
+  `;
+
+  db.query(sql, [req.usuario.id], (err, resultados) => {
+
+    if (err) {
+      console.error('Erro ao consultar carteirinha:', err);
+
+      return res.status(500).json({
+        erro: 'Erro ao consultar carteirinha.'
+      });
+    }
+
+    if (resultados.length === 0) {
+      return res.status(404).json({
+        erro: 'Carteirinha não encontrada.'
+      });
+    }
+
+    res.json(resultados[0]);
+  });
+});
+
 
 // ---------------------------------------------------------
 // ROTAS DA API PARA O CRUD DE ESTUDANTE
@@ -429,6 +512,7 @@ app.post('/estudantes', (req, res) => {
                       });
                     });
                   }
+                  
 
 // Criar o código único da carteirinha
 const codigoQr = require('crypto').randomUUID();
@@ -469,34 +553,7 @@ db.query(
       });
     });
   }
-);
-
-
-                  db.commit((errCommit) => {
-                    if (errCommit) {
-                      return db.rollback(() => {
-                        console.error('Erro ao finalizar cadastro:', errCommit);
-                        res.status(500).json({
-                          erro: 'Erro ao finalizar cadastro.'
-                        });
-                      });
-                    }
-
-                    res.status(201).json({
-                      mensagem: 'Cadastro realizado com sucesso!',
-                      id: resultadoEstudante.insertId
-                    });
-                  });
-                }
-              );
-            }
-          );
-        });
-      });
-    }
-  );
-});
-
+));
 
 // 3. UPDATE: Atualizar turma e turno do estudante
 app.put('/estudantes/:id', (req, res) => {
